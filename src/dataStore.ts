@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import { matrixToCsv, type XeroRecord } from "./csvTables";
 import type { ViewSpec } from "./views";
 import {
@@ -41,6 +41,28 @@ export interface ExportBundle {
 
 export const toSafeFileName = (name: string) =>
   name.replace(/[<>:"/\|?*\x00-\x1f]+/g, "_").replace(/\s+/g, " ").trim();
+
+// Reports exported by hand from Xero's own screens (things the API cannot give), dropped in per organisation.
+export const MANUAL_DIR = "xero-export-manual";
+
+export interface ManualFile {
+  path: string;
+  size: number;
+  modifiedAt: number;
+}
+
+export function listManualFiles(tenantDir: string): ManualFile[] {
+  const root = join(tenantDir, MANUAL_DIR);
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const diskPath = join(entry.parentPath, entry.name);
+      const stats = statSync(diskPath);
+      return { path: relative(root, diskPath).split(sep).join("/"), size: stats.size, modifiedAt: stats.mtimeMs };
+    })
+    .sort((a, b) => a.path.localeCompare(b.path));
+}
 
 export function listDirs(dir: string): string[] {
   if (!existsSync(dir)) return [];

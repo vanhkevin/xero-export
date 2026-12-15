@@ -9,7 +9,9 @@ import {
   getRecordAttachments,
   indexAttachments,
   listDirs,
+  listManualFiles,
   loadRecords,
+  MANUAL_DIR,
   type AttachmentFolder,
 } from "./dataStore";
 import { BooksError, loadAccounts, seedAccountsFromXero, upsertAccount } from "./books";
@@ -67,6 +69,9 @@ const MIME_TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".gif": "image/gif",
   ".webp": "image/webp",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".xls": "application/vnd.ms-excel",
+  ".zip": "application/zip",
 };
 
 interface SyncJob {
@@ -356,6 +361,10 @@ async function sendAllData(res: ServerResponse, tenant: string, tenantDir: strin
   const entries = [
     ...bundle.files.map((file) => ({ name: file.path, data: Buffer.from(file.csv, "utf8") })),
     ...bundle.attachments.map((attachment) => ({ name: attachment.path, data: readFileSync(attachment.diskPath) })),
+    ...listManualFiles(tenantDir).map((file) => ({
+      name: `Manual exports/${file.path}`,
+      data: readFileSync(resolve(tenantDir, MANUAL_DIR, file.path)),
+    })),
   ];
 
   const read = (name: string): Record<string, unknown>[] => {
@@ -422,6 +431,8 @@ async function handleTenantApi(req: IncomingMessage, res: ServerResponse, parts:
   if (parts[3] === "books") return handleBooksApi(req, res, tenantDir, parts, query);
 
   if (parts[3] === "download" && parts.length === 4) return sendAllData(res, tenant, tenantDir, query);
+
+  if (parts[3] === "manual" && parts.length === 4) return sendJson(res, listManualFiles(tenantDir));
 
   if (parts[3] === "excel" && parts.length === 4) {
     const workbook = buildExcelReport(buildExportBundle(tenantDir, VIEWS));
@@ -529,7 +540,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
 
   if (parts[0] === "api" && parts[1] === "tenants") return handleTenantApi(req, res, parts, url.searchParams);
 
-  if (parts[0] === "files" && parts[2] === "attachments") {
+  if (parts[0] === "files" && (parts[2] === "attachments" || parts[2] === MANUAL_DIR)) {
     const tenantDir = resolveInside(DATA_DIR, parts[1]);
     return sendFile(res, tenantDir && resolveInside(tenantDir, ...parts.slice(2)));
   }

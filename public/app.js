@@ -192,7 +192,7 @@ function renderNav() {
             .join("")}
         </div>
       </div>`;
-  }).join("");
+  }).join("") + `<a class="nav-plain ${route.page === "manual" ? "active" : ""}" href="#/manual">Manual exports</a>`;
 }
 
 async function handleRoute() {
@@ -226,6 +226,7 @@ async function handleRoute() {
 
   state.view = state.views.find((v) => v.id === route.page) ?? null;
   renderNav();
+  if (route.page === "manual") return renderManualPage();
   if (!state.view) return renderHome();
 
   mainEl.innerHTML = `<div class="empty-state">Loading...</div>`;
@@ -278,6 +279,55 @@ async function renderHome() {
             .join("")}
         </div>`,
       ).join("")}
+    </div>`;
+}
+
+// ---------- manual exports ----------
+const MANUAL_DIR = "xero-export-manual";
+const BROWSER_VIEWABLE = /\.(pdf|csv|txt|html?|png|jpe?g|gif|webp)$/i;
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+async function renderManualPage() {
+  mainEl.innerHTML = `<div class="empty-state">Loading...</div>`;
+  const files = await fetchJson(apiUrl("manual"));
+  const fileUrl = (path) =>
+    `/files/${encodeURIComponent(state.tenant)}/${MANUAL_DIR}/${path.split("/").map(encodeURIComponent).join("/")}`;
+
+  mainEl.innerHTML = `
+    <div class="page-head">
+      <div><div class="crumb">Xero</div><h1>Manual exports</h1></div>
+    </div>
+    <div class="card">
+      <p class="muted">Reports exported by hand from Xero, for what the API cannot provide. They live in
+        <code>data/${esc(state.tenant)}/${MANUAL_DIR}</code>; files added there show up here and are included in
+        "CSV + attachments (.zip)" under <code>Manual exports/</code>.</p>
+      ${
+        files.length === 0
+          ? `<div class="empty-state">No files yet. Put the exported reports in the folder above, then reload this page.</div>`
+          : `<div class="table-wrap"><table class="data">
+              <thead><tr><th>File</th><th class="right">Size</th><th>Modified</th><th></th></tr></thead>
+              <tbody>
+                ${files
+                  .map(
+                    (f) => `<tr>
+                      <td>${esc(f.path)}</td>
+                      <td class="right">${formatFileSize(f.size)}</td>
+                      <td>${esc(formatDateTime(f.modifiedAt))}</td>
+                      <td class="right">
+                        ${BROWSER_VIEWABLE.test(f.path) ? `<a href="${fileUrl(f.path)}" target="_blank" rel="noopener">Open</a> · ` : ""}
+                        <a href="${fileUrl(f.path)}" download>Download</a>
+                      </td>
+                    </tr>`,
+                  )
+                  .join("")}
+              </tbody>
+            </table></div>`
+      }
     </div>`;
 }
 
