@@ -47,6 +47,7 @@ export const MANUAL_DIR = "xero-export-manual";
 
 export interface ManualFile {
   path: string;
+  diskPath: string;
   size: number;
   modifiedAt: number;
 }
@@ -59,7 +60,7 @@ export function listManualFiles(tenantDir: string): ManualFile[] {
     .map((entry) => {
       const diskPath = join(entry.parentPath, entry.name);
       const stats = statSync(diskPath);
-      return { path: relative(root, diskPath).split(sep).join("/"), size: stats.size, modifiedAt: stats.mtimeMs };
+      return { path: relative(root, diskPath).split(sep).join("/"), diskPath, size: stats.size, modifiedAt: stats.mtimeMs };
     })
     .sort((a, b) => a.path.localeCompare(b.path));
 }

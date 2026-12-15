@@ -1,8 +1,14 @@
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
-import type { ExportBundle } from "./dataStore";
+import type { ExportBundle, ManualFile } from "./dataStore";
+
+const MANUAL_PREFIX = "Manual exports/";
 
 const MIME_TYPES: Record<string, string> = {
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".xls": "application/vnd.ms-excel",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".zip": "application/zip",
   ".pdf": "application/pdf",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -174,7 +180,25 @@ td.clip { width:26px; }
 a { color:var(--blue); }
 `;
 
-export function buildHtmlReport(tenantName: string, bundle: ExportBundle): string {
+const formatFileSize = (bytes: number) =>
+  bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+// Reports exported by hand from Xero become one more tab; clicking a row offers the embedded file.
+function buildManualSheet(manualFiles: ManualFile[]): Sheet {
+  return {
+    name: "Manual exports",
+    kind: "table",
+    columns: ["File", "Size", "Modified"],
+    rows: manualFiles.map((file) => [
+      MANUAL_PREFIX + file.path,
+      formatFileSize(file.size),
+      new Date(file.modifiedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+    ]),
+    attachmentColumn: 0,
+  };
+}
+
+export function buildHtmlReport(tenantName: string, bundle: ExportBundle, manualFiles: ManualFile[] = []): string {
   const sheets: Sheet[] = bundle.files.map((file) => {
     if (file.kind === "report") {
       return { name: file.name, kind: "report" as const, columns: [], rows: file.matrix, attachmentColumn: -1 };
@@ -187,12 +211,18 @@ export function buildHtmlReport(tenantName: string, bundle: ExportBundle): strin
     return { name: file.name, kind: "table" as const, columns, rows: rows.map((row) => row.filter((_, i) => keep[i])), attachmentColumn };
   });
 
+  if (manualFiles.length > 0) sheets.push(buildManualSheet(manualFiles));
+
+  const embedded = [
+    ...bundle.attachments.map((attachment) => ({ path: attachment.path, diskPath: attachment.diskPath })),
+    ...manualFiles.map((file) => ({ path: MANUAL_PREFIX + file.path, diskPath: file.diskPath })),
+  ];
   const files = Object.fromEntries(
-    bundle.attachments.map((attachment) => [
-      attachment.path,
+    embedded.map((file) => [
+      file.path,
       {
-        type: MIME_TYPES[extname(attachment.path).toLowerCase()] ?? "application/octet-stream",
-        data: readFileSync(attachment.diskPath).toString("base64"),
+        type: MIME_TYPES[extname(file.path).toLowerCase()] ?? "application/octet-stream",
+        data: readFileSync(file.diskPath).toString("base64"),
       },
     ]),
   );
@@ -208,7 +238,7 @@ export function buildHtmlReport(tenantName: string, bundle: ExportBundle): strin
 <body>
 <header>
   <h1>${escapeHtml(tenantName)}</h1>
-  <p>Xero data, exported ${escapeHtml(new Date().toLocaleString("en-GB"))}. Click any row with a paperclip to view its attachments inline.</p>
+  <p>Xero data, exported ${escapeHtml(new Date().toLocaleString("en-GB"))}. Click any row with a paperclip to view its attachments inline.${manualFiles.length > 0 ? " Reports exported by hand from Xero are under the Manual exports tab." : ""}</p>
 </header>
 <div class="tabs" id="tabs"></div>
 <div class="toolbar"><input id="search" type="search" placeholder="Search this table..." /><span class="muted" id="count"></span></div>

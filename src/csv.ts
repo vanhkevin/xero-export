@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { buildExportBundle, DATA_DIR, listDirs } from "./dataStore";
+import { buildExportBundle, DATA_DIR, listDirs, listManualFiles } from "./dataStore";
 import { buildExcelReport } from "./excelReport";
 import { buildHtmlReport } from "./htmlReport";
 import { VIEWS } from "./views";
@@ -25,7 +25,7 @@ for (const tenant of listDirs(DATA_DIR)) {
     copyFileSync(attachment.diskPath, join(outDir, attachment.path));
   }
   const reportPath = join(outDir, `${tenant} - Xero data.html`);
-  writeFileSync(reportPath, buildHtmlReport(tenant, bundle));
+  writeFileSync(reportPath, buildHtmlReport(tenant, bundle, listManualFiles(join(DATA_DIR, tenant))));
   console.log(`  ${bundle.attachments.length} attachments`);
   console.log(`  ${reportPath}`);
 

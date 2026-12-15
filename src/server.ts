@@ -363,7 +363,7 @@ async function sendAllData(res: ServerResponse, tenant: string, tenantDir: strin
     ...bundle.attachments.map((attachment) => ({ name: attachment.path, data: readFileSync(attachment.diskPath) })),
     ...listManualFiles(tenantDir).map((file) => ({
       name: `Manual exports/${file.path}`,
-      data: readFileSync(resolve(tenantDir, MANUAL_DIR, file.path)),
+      data: readFileSync(file.diskPath),
     })),
   ];
 
@@ -432,7 +432,9 @@ async function handleTenantApi(req: IncomingMessage, res: ServerResponse, parts:
 
   if (parts[3] === "download" && parts.length === 4) return sendAllData(res, tenant, tenantDir, query);
 
-  if (parts[3] === "manual" && parts.length === 4) return sendJson(res, listManualFiles(tenantDir));
+  if (parts[3] === "manual" && parts.length === 4) {
+    return sendJson(res, listManualFiles(tenantDir).map(({ path, size, modifiedAt }) => ({ path, size, modifiedAt })));
+  }
 
   if (parts[3] === "excel" && parts.length === 4) {
     const workbook = buildExcelReport(buildExportBundle(tenantDir, VIEWS));
@@ -444,7 +446,7 @@ async function handleTenantApi(req: IncomingMessage, res: ServerResponse, parts:
   }
 
   if (parts[3] === "report" && parts.length === 4) {
-    const html = buildHtmlReport(tenant, buildExportBundle(tenantDir, VIEWS));
+    const html = buildHtmlReport(tenant, buildExportBundle(tenantDir, VIEWS), listManualFiles(tenantDir));
     res.writeHead(200, {
       "Content-Type": MIME_TYPES[".html"],
       "Content-Disposition": `attachment; filename="report.html"; filename*=UTF-8''${encodeURIComponent(`${tenant} - Xero data.html`)}`,
