@@ -81,7 +81,7 @@ Three ways to tell which document an attachment belongs to:
 - **Five organisations**: an uncertified Xero app is capped at 5 connections. Beyond that, ask Xero to raise the limit or put the app through certification.
 - **Your own access**: you can only pull organisations your Xero user can open, and only what the granted scopes cover.
 - **Journals**: new apps cannot request `accounting.journals.read`, so that endpoint returns 401. It needs the Advanced plan plus Xero's approval.
-- **Rate limits**: 60 calls per minute and 5,000 per day *per organisation*. The tool paces itself and waits when throttled. If you hit the daily cap, run it again tomorrow — everything already downloaded is kept.
+- **Rate limits**: 60 calls per minute and, on Xero's free Starter app plan, 1,000 per day *per organisation* (5,000 on paid plans). The tool paces itself and waits when throttled. If you hit the daily cap, run it again tomorrow — everything already downloaded is kept.
 - **Not available through the API**: raw bank statement lines, detailed reconciliation state, invoice templates, files in the Xero file library that are not attached to a document, and Payroll/Projects/Assets (separate scopes, not implemented here).
 - **Snapshot, not live data**: the numbers are whatever Xero returned at sync time.
 - **Session**: the refresh token expires after 60 days of no use; reconnect from the UI when that happens.

@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-// Xero counts 5,000 calls per organisation per day, and the day resets at midnight UTC.
-export const DAILY_CALL_LIMIT = 5000;
+// A new Xero app is on the free Starter tier: 1,000 calls per organisation per day (paid tiers get 5,000).
+// Our own count resets at midnight UTC.
+export const DAILY_CALL_LIMIT = 1000;
 
 const USAGE_FILE = resolve("data", "usage.json");
 const FLUSH_EVERY = 20;

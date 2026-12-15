@@ -62,10 +62,12 @@ next one.
 1. Leave **Download attachments** ticked so invoice PDFs and receipts come across too.
 2. Click **Start sync**.
 
-The log shows progress. Xero limits how fast anyone can pull data — 60 requests a minute and
-5,000 a day per organisation — so the tool paces itself. A small organisation takes a few
-minutes; a large one with years of history can take hours, and may need a second run the next
-day. Nothing is lost if you stop: run it again and it continues where it left off.
+The log shows progress. Xero limits how fast anyone can pull data — 60 requests a minute and,
+for a new app on Xero's free Starter plan, 1,000 a day per organisation — so the tool paces
+itself. A small organisation takes a few minutes; a large one with years of history and many
+attachments can take several days. With **Keep going when Xero's daily quota runs out** ticked
+the tool waits and carries on by itself. Nothing is lost if you stop: run it again and it
+continues where it left off.
 
 ## Step 5 — Take your data
 
@@ -98,6 +100,11 @@ Xero's API does not expose everything:
 - Raw bank statement lines and detailed reconciliation state.
 - Invoice templates, and files in the Xero file library that are not attached to a document.
 - Payroll, Projects and Fixed Assets are separate Xero modules and are not included.
+
+For those, export the reports by hand from Xero's own screens (Journal Report, Bank
+Reconciliation, Fixed assets and so on) and put the files in
+`data\<organisation name>\xero-export-manual`. They then appear under **Manual exports** in the
+tool, and the **CSV + attachments (.zip)** download includes them in a `Manual exports` folder.
 
 ## If something goes wrong
 
